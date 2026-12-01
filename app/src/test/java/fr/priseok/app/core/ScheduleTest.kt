@@ -183,6 +183,26 @@ class ScheduleTest {
         assertTrue(p.sendNow.isEmpty())
     }
 
+    @Test fun timeZoneChangeDoesNotReportTheDaysDosesAsMissed() {
+        // 9h00 dose taken in Paris, then out of the Channel Tunnel at 20h00 London time (21h00 Paris).
+        val london = ZoneId.of("Europe/London")
+        val taken = ms(at(2026, 12, 1, 9))
+        val h = mapOf(taken to Entry(taken, takenAt = taken))
+        val arrival = ZonedDateTime.of(LocalDateTime.of(2026, 12, 1, 20, 0), london)
+        // Without the cutoff, 9h00 London is another dose, never confirmed, deadline 11h00 passed: text + reminder.
+        assertEquals(1, Schedule.plan(daily, arrival, h).sendNow.size)
+
+        val s = Schedule.sinceZoneChange(daily, ms(arrival))
+        val p = Schedule.plan(s, arrival, h)
+        assertTrue(p.sendNow.isEmpty())
+        assertNull(p.nextAlertAt)
+        assertEquals(ms(ZonedDateTime.of(LocalDateTime.of(2026, 12, 2, 9, 0), london)), p.nextReminder)
+        assertNull(Schedule.target(s, h, arrival))
+        assertTrue(Schedule.dosesOn(s, arrival.toLocalDate(), london).isEmpty())
+    }
+
+    @Test fun noZoneChangeKeepsSettingsAsTheyAre() = assertEquals(daily, Schedule.sinceZoneChange(daily, 0L))
+
     @Test fun earliestOfSeveralOpenAlertsIsArmed() {
         val s = settings(med(1, 8 * 60), med(2, 9 * 60))
         assertEquals(ms(at(2026, 3, 10, 10)), Schedule.plan(s, at(2026, 3, 10, 9, 30), emptyMap()).nextAlertAt)

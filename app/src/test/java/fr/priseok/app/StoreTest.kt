@@ -108,4 +108,21 @@ class StoreTest {
         store.undo(200)
         assertEquals(before, store.history()[200])
     }
+
+    @Test fun timeZoneChangeHidesEarlierDoses() {
+        val before = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Paris"))
+            store.saveSettings(Settings(listOf(Med(id = 1L, activeSince = 1000L)), listOf(camille)))
+            assertEquals(0L, store.zoneChangedAt(now = 5000L)) // first time seen: not a change
+            assertEquals(1000L, store.settings().meds[0].activeSince)
+
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/London"))
+            assertEquals(9000L, store.zoneChangedAt(now = 9000L))
+            assertEquals(9000L, store.zoneChangedAt(now = 12000L)) // same zone again: unchanged
+            assertEquals(9000L, store.settings().meds[0].activeSince)
+        } finally {
+            java.util.TimeZone.setDefault(before)
+        }
+    }
 }
