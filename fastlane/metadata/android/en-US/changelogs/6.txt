@@ -1,0 +1,1 @@
+Fixed: after a time zone change (travelling abroad), the reminder of a dose already taken could show up again and the contact could get a text.
