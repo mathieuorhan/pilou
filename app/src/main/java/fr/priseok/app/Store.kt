@@ -6,17 +6,37 @@ import fr.priseok.app.core.Contact
 import fr.priseok.app.core.Entry
 import fr.priseok.app.core.Frequency
 import fr.priseok.app.core.Med
+import fr.priseok.app.core.Schedule
 import fr.priseok.app.core.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Settings and dose history, kept in SharedPreferences. Small data, so no database. */
 class Store(context: Context) {
     val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences("priseok", Context.MODE_PRIVATE)
 
-    fun settings(): Settings {
+    /** The settings, without the doses before the last time zone change (see [Schedule.sinceZoneChange]). */
+    fun settings(): Settings = Schedule.sinceZoneChange(storedSettings(), zoneChangedAt())
+
+    /**
+     * When the phone's time zone last changed, 0 if never seen. Checked on every read rather than
+     * only on the system broadcast, so no reader can see the old doses in the new zone.
+     */
+    fun zoneChangedAt(now: Long = System.currentTimeMillis()): Long {
+        val zone = ZoneId.systemDefault().id
+        val last = prefs.getString("zone", null)
+        if (zone != last) {
+            val edit = prefs.edit().putString("zone", zone)
+            if (last != null) edit.putLong("zoneChangedAt", now)
+            edit.commit()
+        }
+        return prefs.getLong("zoneChangedAt", 0L)
+    }
+
+    private fun storedSettings(): Settings {
         prefs.getString("contacts", null)?.let { raw ->
             return Settings(Codec.meds(prefs.getString("meds", null) ?: "[]"), Codec.contacts(raw))
         }

@@ -151,6 +151,16 @@ object Schedule {
         return (total % MINUTES_PER_DAY) to (total >= MINUTES_PER_DAY)
     }
 
+    /**
+     * After a time zone change, doses before [zoneChangedAt] are ignored, as before a setup.
+     * Times are wall-clock times in the current zone, so in a new zone the past doses of the day
+     * land on other instants: they were never asked, and would otherwise count as missed at once
+     * (late text and reminder right after the change).
+     */
+    fun sinceZoneChange(s: Settings, zoneChangedAt: Long): Settings =
+        if (zoneChangedAt <= 0L) s
+        else s.copy(meds = s.meds.map { it.copy(activeSince = maxOf(it.activeSince, zoneChangedAt)) })
+
     /** The doses on [date], in time order. */
     fun dosesOn(s: Settings, date: LocalDate, zone: ZoneId): List<Dose> {
         val byInstant = sortedMapOf<Long, MutableList<Med>>()
