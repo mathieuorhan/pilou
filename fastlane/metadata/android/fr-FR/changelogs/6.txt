@@ -1,0 +1,1 @@
+Corrigé : après un changement de fuseau horaire (voyage à l'étranger), le rappel d'une prise déjà validée pouvait réapparaître et le contact pouvait recevoir un SMS.
